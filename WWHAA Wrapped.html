@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WWHAA Wrapped</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful holiday party for course designers; clear literal instructions.
+   IDEA: a shelf of wrapped presents with gift tags, one per designer, re-wrapped daily.
+   PICTURE: the present shelf itself — SVG boxes with ribbons and name tags.
+   COLOUR and TYPE: evergreen ground, cranberry + marigold gold; DM Serif Display + DM Sans.
+   LAYOUT: title band with countdown, present grid, reveal card, design swap, names editor. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#0d2219);--panel:light-dark(#fffdf8,#14301f);--ink:light-dark(#17271e,#f3ede0);--soft:light-dark(#55665b,#b9c4b6);--ever:#12372a;--cran:#b3243b;--gold:#f2a93b;--line:light-dark(#e2d9c6,#24432f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button{font:600 15px "DM Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button.solid{background:var(--cran);border-color:var(--cran);color:#fff}button:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--ever);color:#f6efe0;position:relative;overflow:hidden}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;position:relative}
+.top h1{font-size:clamp(38px,6vw,64px)}
+.top p{margin:10px 0 0;max-width:60ch;color:#d6dccf}
+.count{text-align:center;background:var(--cran);border-radius:18px;padding:14px 22px;box-shadow:0 6px 0 #7d1628}
+.count b{display:block;font:400 clamp(40px,6vw,56px)/1 "DM Serif Display",serif;color:#fff}
+.count span{font-size:14px;color:#ffdfe4}
+.side{display:grid;gap:12px;justify-items:center}.snd{display:flex;gap:8px;flex-wrap:wrap}.snd button{min-height:40px;font-size:14px;color:#f6efe0}.snd button[aria-pressed=true]{background:#f6efe0;color:var(--ever);border-color:#f6efe0}
+.flakes{position:absolute;inset:0;pointer-events:none;opacity:.35}
+@media(max-width:600px){.top .wrap{grid-template-columns:1fr}.side{justify-items:start}}
+</style>
+<header class="band top">
+  <svg class="flakes" aria-hidden="true" id="flakes"></svg>
+  <div class="wrap">
+    <div>
+      <h1>WWHAA Wrapped</h1>
+      <p>A gift for every designer, every day until Christmas. Open your present to get one design gift for a WWHAA stage, one small thing to try this week, and one bonus gift just for fun. Finish the task to earn a Golden Badge. New gifts appear each day.</p>
+    </div>
+    <div class="side"><div class="snd"><button id="sfx" aria-pressed="true">Sounds on</button><button id="music" aria-pressed="false">Play music</button></div>
+    <div class="count" aria-live="polite"><b id="days">–</b><span id="daysLbl">days to Christmas</span></div></div>
+  </div>
+</header>
+
+<style>
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 18px;margin-top:20px}
+.gift{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;border-radius:16px;padding:8px 4px;transition:transform .2s}
+.gift:hover{transform:translateY(-4px) rotate(-1.5deg)}.gift:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.gift svg{width:100%;max-width:140px;height:auto;filter:drop-shadow(0 8px 10px rgba(0,0,0,.18))}
+.gift.open svg{opacity:.55}
+.tag{font-weight:700;font-size:16px;text-align:center}.tag small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.bar h2{font-size:clamp(28px,3.5vw,38px)}.bar .btns{display:flex;flex-wrap:wrap;gap:10px}
+.note{font-size:13px;color:var(--soft);margin:6px 0 0}
+.empty{padding:28px;border:2px dashed var(--line);border-radius:16px;text-align:center;color:var(--soft)}
+</style>
+<main class="band"><div class="wrap">
+  <div class="bar">
+    <h2 id="todayTitle">Today's presents</h2>
+    <div class="btns"><button class="solid" id="openAll">Open them all</button><button id="copyAll">Copy today's gifts</button></div>
+  </div>
+    <div class="shelf" id="shelf"></div>
+  <p class="note" id="copyMsg" aria-live="polite"></p>
+</div></main>
+
+<style>
+.veil{position:fixed;inset:0;background:rgba(8,20,14,.62);display:none;place-items:center;padding:16px;z-index:10}
+.veil.on{display:grid}
+.card{background:var(--panel);color:var(--ink);border-radius:22px;max-width:560px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.7) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
+.card .hd{background:var(--cran);color:#fff;padding:22px 24px 18px;border-radius:22px 22px 0 0;position:relative}
+.card .hd small{font-size:14px;color:#ffdfe4}.card .hd h3{font-size:clamp(28px,5vw,36px);margin-top:4px}
+.chip{display:inline-block;background:var(--gold);color:#3a2300;font-weight:700;font-size:14px;border-radius:999px;padding:3px 12px;margin-top:10px}
+.card .bd{padding:20px 24px 24px;display:grid;gap:16px}
+.blk h4{margin:0 0 4px;font-size:14px;color:var(--soft);font-weight:600}
+.blk p{margin:0}.blk .big{font:400 24px/1.15 "DM Serif Display",serif}
+.try{background:light-dark(#fdf3e0,#1d3d29);border-left:4px solid var(--gold);padding:12px 14px;border-radius:10px}
+.card .ft{display:flex;flex-wrap:wrap;gap:10px;padding:0 24px 24px}
+.prac button{margin-top:8px}
+.badge{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center;padding:12px 14px;border-radius:14px;border:2px dashed var(--line)}
+.badge svg{width:64px;filter:grayscale(1);opacity:.45;transition:filter .4s,opacity .4s}
+.badge.won{border:2px solid #f2c14e;background:light-dark(#fff7df,#2d3a1c)}
+.badge.won svg{filter:none;opacity:1;animation:shine .8s cubic-bezier(.2,1.6,.4,1)}
+@keyframes shine{0%{transform:scale(.4) rotate(-30deg)}100%{transform:none}}
+.badge h4{margin:0 0 2px;font-size:14px;color:var(--soft)}.badge p{margin:0}
+.medals{display:inline-flex;align-items:center;gap:4px;color:#b07a10;font-weight:700}
+.medals i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe28a,#e0a325 60%,#b07a10);display:inline-block}
+.x{position:absolute;top:10px;right:10px;border-color:#fff;color:#fff;min-width:44px;padding:0}
+</style>
+<div class="veil" id="veil" role="dialog" aria-modal="true" aria-labelledby="cName">
+  <div class="card" id="card">
+    <div class="hd"><button class="x" id="close" aria-label="Close">✕</button><small>A present for</small><h3 id="cName"></h3><span class="chip" id="cStage"></span></div>
+    <div class="bd">
+      <div class="blk"><h4>Your design gift</h4><p class="big" id="cGift"></p></div>
+      <div class="blk try"><h4>Try this before tomorrow</h4><p id="cTry"></p></div>
+      <div class="blk prac"><h4>Practice it here</h4><p id="cPrac"></p><button id="goPrac">See it in the practice Atlas</button></div>
+      <div class="blk"><h4>Bonus gift (just for fun)</h4><p id="cBonus"></p></div>
+      <div class="badge" id="badge"><svg viewBox="0 0 80 96" aria-hidden="true"><path d="M24 50 14 92l26-12 26 12-10-42Z" fill="#b3243b"/><circle cx="40" cy="38" r="32" fill="#c98a1b"/><circle cx="40" cy="38" r="27" fill="#f2c14e"/><circle cx="40" cy="38" r="20" fill="none" stroke="#c98a1b" stroke-width="2"/><path d="m40 24 4.2 8.6 9.4 1.4-6.8 6.6 1.6 9.4L40 45.6 31.6 50l1.6-9.4-6.8-6.6 9.4-1.4Z" fill="#fff8e1"/></svg>
+        <div><h4>Golden Badge</h4><p id="bText">Did the "Try this" task? Claim your Golden Badge for today.</p></div></div>
+    </div>
+    <div class="ft"><button class="solid" id="claim">I did it! Claim my Golden Badge</button><button id="next">Next present</button><button id="copyOne">Copy this gift</button></div>
+  </div>
+</div>
+
+<style>
+.lb{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px;max-width:760px}
+.lb li{display:grid;grid-template-columns:28px 120px minmax(0,1fr) 44px;gap:12px;align-items:center}
+.lb .rk{font:400 22px "DM Serif Display",serif;color:var(--soft);text-align:right}
+.lb .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .tr{height:22px;border-radius:999px;background:var(--line);overflow:hidden}
+.lb .fl{height:100%;border-radius:999px;background:linear-gradient(90deg,#e0a325,#f2c14e);transition:width .6s}
+.lb .n{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.lb li.top1 .rk{color:#c98a1b}
+@media(max-width:520px){.lb li{grid-template-columns:22px 86px minmax(0,1fr) 34px;gap:8px}}
+</style>
+<section class="band"><div class="wrap">
+  <div class="bar"><h2>Golden Badge leaderboard</h2><p class="note" id="lbStatus" style="margin:0">Connecting…</p></div>
+  <p class="note">One badge per person per day. Most Golden Badges by Christmas wins.</p>
+  <ol class="lb" id="lb"></ol>
+</div></section>
+
+<style>
+.swap{background:var(--panel);border-block:1px solid var(--line)}
+.pairs{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.pairs li{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.pairs b{color:var(--cran)}:root[data-theme=dark] .pairs b{color:var(--gold)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .pairs b{color:var(--gold)}}
+.pairs p{margin:6px 0 0;font-size:15px;color:var(--soft)}
+</style>
+<section class="band swap"><div class="wrap">
+  <div class="bar"><h2>Design Swap</h2><div class="btns"><button id="reshuffle">Draw new pairs</button><button id="copyPairs">Copy pairs</button></div></div>
+  <p class="note">A Secret Santa for design work. Each person gives one other person a gift of feedback on one activity in their Atlas.</p>
+  <ul class="pairs" id="pairs"></ul>
+</div></section>
+
+<style>
+.atlas .mods{display:grid;gap:22px;margin-top:20px}
+.mod{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.mod h3{font-size:clamp(22px,2.6vw,28px);padding:16px 20px;background:var(--ever);color:#f6efe0}
+.mod h3 small{display:block;font:400 14px "DM Sans",sans-serif;color:#cfd8c9;margin-top:4px}
+.act{display:grid;grid-template-columns:92px 150px minmax(0,1fr);gap:4px 16px;padding:14px 20px;border-top:1px solid var(--line);align-items:start;transition:background .6s}
+.act:first-of-type{border-top:0}
+.act .st{font-weight:700;color:var(--cran)}
+:root[data-theme=dark] .act .st{color:var(--gold)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .act .st{color:var(--gold)}}
+.act .ty{font-size:14px;color:var(--soft)}
+.act b{display:block}.act p{margin:2px 0 0;font-size:15px;color:var(--soft)}
+.act.flash{background:light-dark(#fdf0d6,#2a4a30)}
+@media(max-width:640px){.act{grid-template-columns:1fr;gap:2px}.act .st,.act .ty{display:inline}}
+</style>
+<section class="band atlas" id="atlas"><div class="wrap">
+  <h2 style="font-size:clamp(28px,3.5vw,38px)">Practice Atlas: Marketing Research and Analytics</h2>
+  <p style="max-width:70ch">Want to try your gift on a real-looking course? This sample Atlas uses the activities an AI prompt usually generates. Pick any activity, apply your gift, and share your before and after with the group.</p>
+  <p class="note">This is a made-up sample course for practice. It is not a real Coursera course.</p>
+  <div class="mods" id="mods"></div>
+</div></section>
+
+<style>
+.ed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+textarea{width:100%;min-height:200px;font:16px/1.5 "DM Sans",sans-serif;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);resize:vertical}
+.ed .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.ed ol{margin:8px 0 0;padding-left:20px;color:var(--soft)}
+@media(max-width:700px){.ed{grid-template-columns:1fr}}
+footer{padding:22px max(5vw,16px);font-size:13px;color:var(--soft);text-align:center}
+</style>
+<section class="band"><div class="wrap ed">
+  <div>
+    <h2 style="font-size:clamp(28px,3.5vw,38px)">Who's on the list</h2>
+    <p>The regulars load automatically. Add a guest on a new line (commas work too) and press Save. Each name gets its own present.</p>
+    <ol><li>Gifts change every day and stay the same all day for each person.</li><li>Added names are saved in this browser only. Everyone else still sees the regulars.</li><li>Opened presents reset at midnight.</li></ol>
+  </div>
+  <div>
+    <label for="names" class="note" style="display:block;margin:0 0 6px">Names</label>
+    <textarea id="names" spellcheck="false"></textarea>
+    <div class="btns"><button class="solid" id="save">Save names</button><button id="reset">Reset to the regulars</button></div>
+    <p class="note" id="saveMsg" aria-live="polite"></p>
+  </div>
+</div></section>
+<footer>WWHAA Studio, holiday edition · Make every stage worth finishing</footer>
+
+<script>
+{
+const SAMPLE=["Nivedita","John","Jaideep","Deb","Prem","Kumarjit","Shyamala","Aishee","Prachi","Shreya","Sonal","Kaushik"];
+const STAGES={
+ Why:[
+  ["A hook that lands in 20 seconds","Open one WHY video script with a real moment where something went wrong at work."],
+  ["A learner who says \"that's me\"","Add one sentence to a WHY intro that names a real job situation your learner will face."],
+  ["A story every culture knows","Swap one local example for a challenge everyone has felt: a deadline, a mistake, a second chance."],
+  ["A question worth staying for","End one WHY segment with an open question that the course will answer later."],
+  ["Higher stakes","Write one line that says what happens at work if the learner skips this skill."],
+  ["A video as long as it needs to be","Watch one WHY video and cut anything that does not make the learner care. Do not count minutes; count reasons."]],
+ What:[
+  ["A concept in one picture","Replace one paragraph in a Reading with a simple diagram or table."],
+  ["Fewer words, same meaning","Cut about 20% of the words from one Reading without losing any idea."],
+  ["A worked example","Add one fully worked example directly after a definition."],
+  ["A clear non-example","Next to one concept, show one thing that the concept is NOT."],
+  ["A plain-language glossary","Pick 5 terms from one module and define each in one short sentence."]],
+ How:[
+  ["A demo learners can follow","Break one HOW video into 3 steps and show the step number on screen."],
+  ["A mistake on purpose","In one demo, make a common mistake and show how to fix it."],
+  ["A checklist to keep","Turn one demo into a 5-step checklist that learners can save."],
+  ["Narration that explains why","In one demo script, add why you click each thing, not only what you click."],
+  ["A slower first try","Add one pause point in a demo where learners try the step before you show it."]],
+ Apply:[
+  ["A Hands-on Activity instead of a Quiz","Find one Quiz in your Atlas that tests a skill and redesign it as a short Hands-on Activity."],
+  ["A realistic scenario","Rewrite one practice prompt so it begins with a workplace situation."],
+  ["A choice with consequences","Add one decision point where learners pick between two options and see the result."],
+  ["A head start","Give learners a half-finished file to complete instead of a blank page."],
+  ["Practice that feels like the job","Change one practice task so its output is something a real team would use."]],
+ Assess:[
+  ["A question that tests doing","Rewrite one recall question so the learner must apply the idea to a new case."],
+  ["Feedback for every wrong answer","Write a one-line explanation for each wrong option in one quiz question."],
+  ["A rubric learners can read","Write a 3-level rubric for one assignment in plain language."],
+  ["A wrong answer with a purpose","Replace one obviously silly option with a mistake real learners make."],
+  ["A finish line worth reaching","Make the last assessment of one module ask learners to use everything from that module together."]]
+};
+const ATLAS=[
+ {t:"Module 1: Why Research Comes First",d:"Learners see how research reduces risk before a company spends money on marketing.",a:[
+  ["Why","Video","Why marketing research matters","A 6-minute talking-head video that lists five reasons companies do research."],
+  ["What","Reading","Primary vs. secondary research","Definitions of primary and secondary research, followed by a bulleted list of common sources."],
+  ["How","Video","Turning a business problem into a research question","The instructor shows one example: \"Why are sales down?\" becomes a research question."],
+  ["Apply","Quiz","Spot the good research question","Five multiple-choice items. Learners pick the best research question from four options."],
+  ["Assess","Quiz","Module 1 quiz","Ten questions that ask learners to recall definitions from the Reading."]]},
+ {t:"Module 2: Designing Surveys That Work",d:"Learners write survey questions that collect honest, useful answers.",a:[
+  ["Why","Video","When a survey goes wrong","A narrator describes a survey with leading questions that gave a brand bad data."],
+  ["What","Reading","Question types and rating scales","Explains multiple choice, Likert scales, ranking and open-ended questions, one paragraph each."],
+  ["How","Video","Building a survey in a form tool","A screen recording that builds a 10-question customer survey from start to finish."],
+  ["Apply","Hands-on Activity","Draft survey questions for a coffee shop","Learners write five questions to learn why customers visit a local coffee shop."],
+  ["Assess","Quiz","Survey design check","Eight questions. Learners identify which sample questions are biased."]]},
+ {t:"Module 3: Analyzing and Reporting Results",d:"Learners turn survey data into findings a marketing team can act on.",a:[
+  ["Why","Video","The data that changed a decision","A short case: survey results convinced a snack brand to change its packaging."],
+  ["What","Reading","Descriptive statistics for marketers","Mean, median, mode, percentages and customer segments, with formulas."],
+  ["How","Lab","Cleaning survey data in a spreadsheet","A guided lab: remove duplicates, fix blank answers and code open-ended responses."],
+  ["Apply","Hands-on Activity","Segment the responses","Using a sample file of 200 responses, learners group customers by age and visit frequency."],
+  ["Assess","Quiz","Final assessment","Fifteen multiple-choice questions covering all three modules."]]}
+];
+const BONUS=["An Atlas that generates perfectly on the first try","Zero \"small changes\" after final approval","A reviewer who reads every word","Perfect captions on the first upload","One extra hour every Friday","A cup of chai that stays hot through a whole module review","A stakeholder who says \"Looks great, ship it\"","An inbox with zero unread messages","A laptop that is always charged","A rubber duck that gives excellent feedback","Unlimited render credits","A storyboard that draws itself","A meeting that could have been an email — and was","A quiz with no typos, ever","Learners who finish every stage","A keyboard that types your ideas before you think them","A playlist that makes slides go faster"];
+const COLORS=[["#b3243b","#f2a93b"],["#12372a","#f2a93b"],["#f2a93b","#b3243b"],["#2d5e9e","#f6efe0"],["#7a3e9d","#f2a93b"],["#e07a2f","#12372a"]];
+const SKEY="wwhaa-wrapped";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const now=new Date();
+const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let st={names:null,opened:{},day:today,salt:0,badges:{}};
+try{const s=JSON.parse(localStorage.getItem(SKEY)||"null");if(s)st={...st,...s}}catch(e){}
+st.badges=st.badges||{};
+if(st.day!==today){st.opened={};st.day=today}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(st))}catch(e){}}
+const names=()=>st.names&&st.names.length?st.names:SAMPLE;
+
+/* countdown */
+const xmas=new Date(now.getFullYear(),11,25);
+let d=Math.round((xmas-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
+if(d<0)d=0;
+$("days").textContent=d;
+$("daysLbl").textContent=d===0?"Merry Christmas!":d===1?"day to Christmas":"days to Christmas";
+$("todayTitle").textContent=d===0?"Christmas presents":"Today's presents · "+now.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
+
+/* snowflakes */
+{const f=$("flakes");let s="";const r=rng(7);for(let i=0;i<40;i++){s+=`<circle cx="${(r()*100).toFixed(1)}%" cy="${(r()*100).toFixed(1)}%" r="${(1+r()*2.5).toFixed(1)}" fill="#fff"/>`}f.innerHTML=s}
+
+function giftFor(name){
+  const r=rng(hash(name.toLowerCase()+"|"+today));
+  const keys=Object.keys(STAGES),stage=keys[Math.floor(r()*keys.length)];
+  const list=STAGES[stage],g=list[Math.floor(r()*list.length)];
+  const m=Math.floor(r()*ATLAS.length),ai=ATLAS[m].a.findIndex(x=>x[0]===stage),act=ATLAS[m].a[ai];
+  return{name,stage,gift:g[0],try:g[1],m,ai,prac:`Module ${m+1}, ${act[1]}: "${act[2]}"`,bonus:BONUS[Math.floor(r()*BONUS.length)],col:COLORS[hash(name)%COLORS.length]};
+}
+function box(c,open){
+  const [b,rb]=c;const lid=open?'transform="translate(10,-22) rotate(-14 70 40)"':"";
+  return`<svg viewBox="0 0 140 140" aria-hidden="true">
+  <ellipse cx="70" cy="132" rx="52" ry="6" fill="rgba(0,0,0,.18)"/>
+  <rect x="22" y="56" width="96" height="74" rx="6" fill="${b}"/><rect x="22" y="56" width="96" height="74" rx="6" fill="url(#sh)"/>
+  <rect x="62" y="56" width="16" height="74" fill="${rb}"/>
+  ${open?'<g fill="#f2a93b"><circle cx="58" cy="44" r="3"/><circle cx="84" cy="36" r="2.5"/><circle cx="72" cy="28" r="3.5"/></g>':""}
+  <g ${lid}><rect x="16" y="40" width="108" height="20" rx="5" fill="${b}"/><rect x="16" y="40" width="108" height="6" rx="3" fill="rgba(255,255,255,.25)"/><rect x="62" y="40" width="16" height="20" fill="${rb}"/>
+  <path d="M70 40 C52 18 38 26 48 38 Z M70 40 C88 18 102 26 92 38 Z" fill="${rb}" stroke="rgba(0,0,0,.15)"/><circle cx="70" cy="40" r="6" fill="${rb}"/></g>
+  <defs><linearGradient id="sh" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs></svg>`;
+}
+function renderShelf(){
+  const n=names();
+  $("shelf").innerHTML=n.length?n.map((x,i)=>{const g=giftFor(x),o=!!st.opened[x];
+    return`<button class="gift${o?" open":""}" data-i="${i}" aria-label="${o?"Opened":"Open"} present for ${esc(x)}">${box(g.col,o)}<span class="tag">${esc(x)}<small>${o?g.stage+" stage":"Tap to open"}</small>${countOf(x)?`<small class="medals"><i></i>× ${countOf(x)} Golden Badge${countOf(x)>1?"s":""}</small>`:""}</span></button>`}).join(""):`<div class="empty">Add names below to wrap some presents.</div>`;
+}
+let cur=-1;
+function show(i){
+  const n=names();if(!n.length)return;cur=(i+n.length)%n.length;const g=giftFor(n[cur]);
+  $("cName").textContent=g.name;$("cStage").textContent=g.stage+" stage";$("cGift").textContent=g.gift;$("cTry").textContent=g.try;$("cBonus").textContent=g.bonus;$("cPrac").textContent=g.prac;badgeUI(g.name);
+  const c=$("card");c.style.animation="none";void c.offsetWidth;c.style.animation="";
+  sfx.open();$("veil").classList.add("on");st.opened[g.name]=1;save();renderShelf();$("next").focus();
+}
+function badgeUI(n){const won=wonToday(n),b={length:countOf(n)};$("badge").classList.toggle("won",won);
+  $("bText").textContent=won?`Earned today! ${n} has ${b.length} Golden Badge${b.length>1?"s":""} so far. Share it with the group.`:`Did the "Try this" task? Claim your Golden Badge for today.`;
+  $("claim").textContent=won?"Share my Golden Badge":"I did it! Claim my Golden Badge";}
+const hide=()=>{$("veil").classList.remove("on");const b=document.querySelector(`.gift[data-i="${cur}"]`);if(b)b.focus()};
+const text=g=>`🎁 ${g.name} — ${g.stage} stage\nDesign gift: ${g.gift}\nTry this: ${g.try}\nPractice on: ${g.prac} (Marketing Research and Analytics practice Atlas)\nBonus: ${g.bonus}`;
+async function copy(t,el){try{await navigator.clipboard.writeText(t);el.textContent="Copied. Paste it into your group chat."}catch(e){el.textContent="Copy was blocked here. Select the text and copy it manually."}setTimeout(()=>el.textContent="",4000)}
+
+function pairs(){
+  const n=[...names()];if(n.length<2)return[];
+  const r=rng(hash(n.join("|")+"|swap|"+st.salt));
+  for(let i=n.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[n[i],n[j]]=[n[j],n[i]]}
+  const ks=Object.keys(STAGES);
+  return n.map((x,i)=>({from:x,to:n[(i+1)%n.length],stage:ks[Math.floor(r()*ks.length)]}));
+}
+const pairLine=p=>`${p.from} gives ${p.to} feedback on one ${p.stage.toUpperCase()} activity: one thing that works, one thing to try.`;
+function renderPairs(){
+  const p=pairs();
+  $("pairs").innerHTML=p.length?p.map(x=>`<li><b>${esc(x.from)}</b> → <b>${esc(x.to)}</b><p>Feedback on one ${x.stage.toUpperCase()} activity: one thing that works, one thing to try.</p></li>`).join(""):`<li>Add at least two names to draw pairs.</li>`;
+}
+
+$("shelf").addEventListener("click",e=>{const b=e.target.closest(".gift");if(b)show(+b.dataset.i)});
+$("close").addEventListener("click",hide);
+$("veil").addEventListener("click",e=>{if(e.target.id==="veil")hide()});
+document.addEventListener("keydown",e=>{if(!$("veil").classList.contains("on"))return;if(e.key==="Escape")hide();if(e.key==="ArrowRight")show(cur+1);if(e.key==="ArrowLeft")show(cur-1)});
+$("claim").addEventListener("click",()=>{const g=giftFor(names()[cur]),b=st.badges[g.name]=st.badges[g.name]||[];
+  if(!wonToday(g.name)){if(!b.includes(today))b.push(today);save();sfx.badge();shareBadge(g);badgeUI(g.name);renderShelf();return}
+  copy(`🏅 ${g.name} earned a Golden Badge (#${countOf(g.name)})!\nToday's gift: ${g.gift} (${g.stage} stage)\nPracticed on: ${g.prac}`,$("copyMsg"));$("claim").textContent="Copied! Paste it in the chat";setTimeout(()=>badgeUI(g.name),2500)});
+$("next").addEventListener("click",()=>show(cur+1));
+$("copyOne").addEventListener("click",e=>copy(text(giftFor(names()[cur])),$("copyMsg")).then(()=>{e.target.textContent="Copied!";setTimeout(()=>e.target.textContent="Copy this gift",2000)}));
+$("openAll").addEventListener("click",()=>{names().forEach(x=>st.opened[x]=1);save();renderShelf()});
+$("copyAll").addEventListener("click",()=>copy(`WWHAA Wrapped · ${d} days to Christmas\n\n`+names().map(x=>text(giftFor(x))).join("\n\n"),$("copyMsg")));
+$("reshuffle").addEventListener("click",()=>{st.salt++;save();renderPairs()});
+$("copyPairs").addEventListener("click",()=>copy("🎄 Design Swap\n\n"+pairs().map(pairLine).join("\n"),$("copyMsg")));
+function parse(v){return[...new Set(v.split(/[\n,]+/).map(s=>s.trim()).filter(Boolean))]}
+$("names").value=names().join("\n");
+$("save").addEventListener("click",()=>{st.names=parse($("names").value);save();renderShelf();renderPairs();$("saveMsg").textContent=`Saved ${st.names.length} names.`});
+$("reset").addEventListener("click",()=>{st.names=null;save();$("names").value=SAMPLE.join("\n");renderShelf();renderPairs();$("saveMsg").textContent="Back to the regulars."});
+$("mods").innerHTML=ATLAS.map((m,i)=>`<div class="mod"><h3>${m.t}<small>${m.d}</small></h3>${m.a.map((a,j)=>`<div class="act" id="act-${i}-${j}"><span class="st">${a[0]}</span><span class="ty">${a[1]}</span><div><b>${a[2]}</b><p>${a[3]}</p></div></div>`).join("")}</div>`).join("");
+$("goPrac").addEventListener("click",()=>{const g=giftFor(names()[cur]);$("veil").classList.remove("on");const el=$(`act-${g.m}-${g.ai}`);el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),2500)});
+/* ---- sound: all synthesized, no files ---- */
+let AC=null,sfxOn=true,musicOn=false,musicTimer=null;
+try{sfxOn=localStorage.getItem(SKEY+"-sfx")!=="0"}catch(e){}
+function ac(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}catch(e){return null}}
+function tone(f,t,dur,vol,type){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.05)}
+function bell(f,t,vol){tone(f,t,1.2,vol,"sine");tone(f*2.76,t,.5,vol*.25,"sine");tone(f*5.4,t,.25,vol*.1,"sine")}
+function jingle(t,vol){const c=ac();if(!c)return;const n=c.sampleRate*.12,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();f.type="highpass";f.frequency.value=6000;g.gain.value=vol;s.buffer=b;s.connect(f).connect(g).connect(c.destination);s.start(t)}
+function rustle(t){const c=ac();if(!c)return;const n=c.sampleRate*.35,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(.5+.5*Math.sin(i/90))*(1-i/n);const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();f.type="bandpass";f.frequency.value=2500;g.gain.value=.25;s.buffer=b;s.connect(f).connect(g).connect(c.destination);s.start(t)}
+const sfx={
+ open(){if(!sfxOn)return;const c=ac();if(!c)return;const t=c.currentTime;rustle(t);[784,988,1175,1568].forEach((f,i)=>bell(f,t+.25+i*.08,.12))},
+ badge(){if(!sfxOn)return;const c=ac();if(!c)return;const t=c.currentTime;[523,659,784,1047,1319].forEach((f,i)=>bell(f,t+i*.07,.14));for(let i=0;i<6;i++)jingle(t+.4+i*.06,.25)},
+ tap(){if(!sfxOn)return;const c=ac();if(!c)return;jingle(c.currentTime,.18)}
+};
+/* Jingle Bells (James Lord Pierpont, 1857 — public domain), chorus */
+const N={C:523.25,D:587.33,E:659.25,F:698.46,G:783.99,c:261.63,g:392};
+const MEL=[["E",1],["E",1],["E",2],["E",1],["E",1],["E",2],["E",1],["G",1],["C",1.5],["D",.5],["E",4],["F",1],["F",1],["F",1.5],["F",.5],["F",1],["E",1],["E",1],["E",.5],["E",.5],["E",1],["D",1],["D",1],["E",1],["D",2],["G",2],
+ ["E",1],["E",1],["E",2],["E",1],["E",1],["E",2],["E",1],["G",1],["C",1.5],["D",.5],["E",4],["F",1],["F",1],["F",1.5],["F",.5],["F",1],["E",1],["E",1],["E",.5],["E",.5],["G",1],["G",1],["F",1],["D",1],["C",4]];
+const BEAT=.3;
+function playLoop(){const c=ac();if(!c||!musicOn)return;let t=c.currentTime+.1,beat=0;
+  MEL.forEach(([n,d])=>{bell(N[n],t,.07);t+=d*BEAT;beat+=d});
+  const total=beat;for(let b=0;b<total;b++){const tt=c.currentTime+.1+b*BEAT;jingle(tt,b%2?.06:.1);if(b%2===0)tone(b%4===0?N.c/2*2:N.g/2*2,tt,.5,.05,"triangle")}
+  musicTimer=setTimeout(playLoop,total*BEAT*1000+600)}
+function setSfx(on){sfxOn=on;$("sfx").setAttribute("aria-pressed",on);$("sfx").textContent=on?"Sounds on":"Sounds off";try{localStorage.setItem(SKEY+"-sfx",on?"1":"0")}catch(e){}}
+setSfx(sfxOn);
+$("sfx").addEventListener("click",()=>{setSfx(!sfxOn);if(sfxOn)sfx.tap()});
+$("music").addEventListener("click",()=>{musicOn=!musicOn;$("music").setAttribute("aria-pressed",musicOn);$("music").textContent=musicOn?"Stop music":"Play music";clearTimeout(musicTimer);if(musicOn)playLoop();else if(AC){AC.close();AC=null}});
+
+/* ---- shared Golden Badges ---- */
+let DB=null,shared=null;/* shared: array of {name,day} */
+const keyOf=(n,day)=>n.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"_"+day;
+function allBadges(){const m={};const add=(n,day)=>{(m[n]=m[n]||new Set()).add(day)};
+  if(shared)shared.forEach(b=>add(b.name,b.day));
+  Object.entries(st.badges).forEach(([n,ds])=>ds.forEach(d=>add(n,d)));
+  return m}
+function countOf(n){const m=allBadges();return m[n]?m[n].size:0}
+function wonToday(n){const m=allBadges();return!!(m[n]&&m[n].has(today))}
+function renderLb(){const m=allBadges(),rows=[...new Set([...names(),...Object.keys(m)])].map(n=>({n,c:m[n]?m[n].size:0})).sort((a,b)=>b.c-a.c||a.n.localeCompare(b.n));
+  const max=Math.max(1,...rows.map(r=>r.c));let rank=0,prev=-1;
+  $("lb").innerHTML=rows.map((r,i)=>{if(r.c!==prev){rank=i+1;prev=r.c}return`<li class="${rank===1&&r.c>0?"top1":""}"><span class="rk">${rank}</span><span class="nm">${esc(r.n)}</span><span class="tr"><span class="fl" style="width:${(r.c/max*100).toFixed(1)}%"></span></span><span class="n">${r.c}</span></li>`}).join("")}
+const _renderShelf=renderShelf;renderShelf=function(){_renderShelf();renderLb()};
+(async()=>{let timer=setTimeout(()=>{$("lbStatus").textContent="Showing badges from this browser only."},10000);
+  try{const c=window.claude;DB=c&&c.use?await c.use("db"):null}catch(e){DB=null}
+  if(!DB){clearTimeout(timer);$("lbStatus").textContent="Showing badges from this browser only.";return}
+  try{DB.collection("badges").onSnapshot(snap=>{clearTimeout(timer);const docs=snap.docs||snap;shared=[];docs.forEach(d=>{const v=d.data?d.data():d;if(v&&typeof v.name==="string"&&typeof v.day==="string")shared.push({name:v.name,day:v.day})});$("lbStatus").textContent="Live for everyone with the link";renderShelf();if($("veil").classList.contains("on"))badgeUI(names()[cur])},err=>{clearTimeout(timer);$("lbStatus").textContent="Showing badges from this browser only."})}
+  catch(e){clearTimeout(timer);$("lbStatus").textContent="Showing badges from this browser only."}
+})();
+async function shareBadge(g){if(!DB)return;try{await DB.collection("badges").doc(keyOf(g.name,today)).set({name:g.name,day:today,stage:g.stage,gift:g.gift,at:Date.now()})}catch(e){$("copyMsg").textContent="Your badge is saved in this browser. It could not be added to the shared leaderboard."}}
+renderShelf();renderPairs();
+}
+</script>
+</body>
+</html>
